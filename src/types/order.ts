@@ -1,6 +1,7 @@
 /**
  * Типы для заказов
  */
+import type { City } from './auth';
 
 export enum OrderStatus {
   NEW = 'new',
@@ -15,6 +16,7 @@ export enum OrderStatus {
 
 export interface Order {
   id: number;
+  buyerId: number;
   number: string;
   customer: string;
   phone?: string | null;
@@ -26,7 +28,11 @@ export interface Order {
   statusLabel: string;
   paymentTypeLabel: string;
   paymentStatusLabel: string;
+  vendorId?: number | null;
   vendorName?: string | null;
+  firmName?: string | null;
+  city?: number | string | City | null;
+  cityDisplay?: string | null;
   address?: string | null;
   total: number;
   shopTotal: number;
@@ -34,12 +40,16 @@ export interface Order {
   discountPercent?: string | null;
   productsCount: number;
   products: VendorOrderProductApi[];
+  hasDelivery: boolean;
   deliveryDate?: string | null;
   deliveryStatusLabel?: string | null;
   expeditorName?: string | null;
   expeditorPhone?: string | null;
   finalDeliveryPrice?: string | null;
   additionalInfo?: string | null;
+  invoicePdf?: string | null;
+  paidInvoicePdf?: string | null;
+  invoiceCreatedAt?: string | null;
 }
 
 export interface VendorOrderProductApi {
@@ -69,6 +79,8 @@ export interface VendorOrderApi {
     name: string;
     minimum_order_amount: string;
   };
+  firm?: number | null;
+  firm_name?: string | null;
   sell_product?: VendorOrderProductApi[];
   payment_type: number;
   payment_type_display: string;
@@ -76,9 +88,14 @@ export interface VendorOrderApi {
   payment_status_display: string;
   order_status: number;
   order_status_display: string;
+  city?: number | string | City | null;
+  city_display?: string | null;
   delevery_date: string | null;
   address: string | null;
   additional_info: string | null;
+  invoice_pdf?: string | null;
+  paid_invoice_pdf?: string | null;
+  invoice_created_at?: string | null;
   total_amount: string;
   total_amount_shop: string;
   total_amount_commission: string;
@@ -115,8 +132,16 @@ export interface VendorOrderUpdatePayload {
   payment_type: number;
   payment_status: number;
   order_status: number;
+  city: number;
   delevery_date: string | null;
   address: string;
   additional_info: string | null;
   discount_percent: number | null;
+}
+
+export interface GenerateInvoicePdfPayload {
+  order_id: number;
+  vendor_id: number;
+  buyer_id: number;
+  force: boolean;
 }

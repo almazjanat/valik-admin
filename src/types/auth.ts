@@ -69,6 +69,21 @@ export interface SupplierProfileUpdatePayload {
   address: string;
 }
 
+export interface WarehouseTemplate {
+  id?: string | number;
+  name: string;
+  city: string | number | City;
+  address: string;
+  map_url: string;
+}
+
+export interface WarehouseTemplatePayload {
+  name: string;
+  city: number;
+  address: string;
+  map_url: string;
+}
+
 /**
  * Данные для регистрации
  */

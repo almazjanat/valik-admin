@@ -27,6 +27,7 @@ interface OrderEditForm {
   paymentType: number;
   paymentStatus: number;
   orderStatus: number;
+  city: string;
   deliveryDate: string;
   address: string;
   additionalInfo: string;
@@ -57,10 +58,19 @@ const orderStatusOptions = [
 const toDateInputValue = (value?: string | null) => value?.slice(0, 10) ?? '';
 const formatMoney = (value: number | string) => Number(value).toLocaleString('ru-RU');
 
+const getOrderCityId = (order: Order): string => {
+  const city = order.city;
+
+  if (!city) return '';
+  if (typeof city === 'object') return String(city.id);
+  return String(city);
+};
+
 const createEditForm = (order: Order): OrderEditForm => ({
   paymentType: order.paymentType,
   paymentStatus: order.paymentStatus,
   orderStatus: order.orderStatus,
+  city: getOrderCityId(order),
   deliveryDate: toDateInputValue(order.deliveryDate),
   address: order.address ?? '',
   additionalInfo: order.additionalInfo ?? '',
@@ -273,6 +283,7 @@ const OrdersPage: React.FC = () => {
         payment_type: editForm.paymentType,
         payment_status: editForm.paymentStatus,
         order_status: editForm.orderStatus,
+        city: Number(editForm.city) || 0,
         delevery_date: editForm.deliveryDate || null,
         address: editForm.address,
         additional_info: editForm.additionalInfo || null,
@@ -815,24 +826,26 @@ const OrdersPage: React.FC = () => {
                   </div>
                 ) : (
                   <>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className={`grid grid-cols-1 gap-4 ${selectedOrder.hasDelivery ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
                   <div className="rounded-xl border border-slate-200 p-4">
                     <p className="text-xs font-semibold uppercase text-slate-400">Контакты</p>
                     <p className="mt-2 text-sm font-medium text-slate-900">{selectedOrder.customer}</p>
                     <p className="mt-1 text-sm text-slate-600">{selectedOrder.phone || 'Телефон не указан'}</p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="text-xs font-semibold uppercase text-slate-400">Доставка</p>
-                    <p className="mt-2 text-sm font-medium text-slate-900">
-                      {selectedOrder.deliveryStatusLabel || 'Статус не указан'}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {selectedOrder.deliveryDate
-                        ? new Date(selectedOrder.deliveryDate).toLocaleDateString('ru-RU')
-                        : 'Дата не указана'}
-                    </p>
-                  </div>
+                  {selectedOrder.hasDelivery && (
+                    <div className="rounded-xl border border-slate-200 p-4">
+                      <p className="text-xs font-semibold uppercase text-slate-400">Доставка</p>
+                      <p className="mt-2 text-sm font-medium text-slate-900">
+                        {selectedOrder.deliveryStatusLabel || 'Статус не указан'}
+                      </p>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {selectedOrder.deliveryDate
+                          ? new Date(selectedOrder.deliveryDate).toLocaleDateString('ru-RU')
+                          : 'Дата не указана'}
+                      </p>
+                    </div>
+                  )}
 
                   <div className="rounded-xl border border-slate-200 p-4">
                     <p className="text-xs font-semibold uppercase text-slate-400">Оплата</p>
@@ -849,15 +862,17 @@ const OrdersPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="mt-4 rounded-xl border border-slate-200 p-4">
-                  <p className="text-xs font-semibold uppercase text-slate-400">Адрес</p>
-                  <p className="mt-2 text-sm text-slate-700">{selectedOrder.address || 'Адрес не указан'}</p>
-                  {selectedOrder.additionalInfo && (
-                    <p className="mt-2 text-sm text-slate-500">{selectedOrder.additionalInfo}</p>
-                  )}
-                </div>
+                {selectedOrder.hasDelivery && (
+                  <div className="mt-4 rounded-xl border border-slate-200 p-4">
+                    <p className="text-xs font-semibold uppercase text-slate-400">Адрес</p>
+                    <p className="mt-2 text-sm text-slate-700">{selectedOrder.address || 'Адрес не указан'}</p>
+                    {selectedOrder.additionalInfo && (
+                      <p className="mt-2 text-sm text-slate-500">{selectedOrder.additionalInfo}</p>
+                    )}
+                  </div>
+                )}
 
-                {(selectedOrder.expeditorName || selectedOrder.expeditorPhone || selectedOrder.finalDeliveryPrice) && (
+                {selectedOrder.hasDelivery && (selectedOrder.expeditorName || selectedOrder.expeditorPhone || selectedOrder.finalDeliveryPrice) && (
                   <div className="mt-4 rounded-xl border border-slate-200 p-4">
                     <p className="text-xs font-semibold uppercase text-slate-400">Экспедитор</p>
                     <p className="mt-2 text-sm font-medium text-slate-900">

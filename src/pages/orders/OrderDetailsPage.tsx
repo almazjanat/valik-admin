@@ -1,10 +1,14 @@
 import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import Select, { type SingleValue, type StylesConfig } from 'react-select';
 import Layout from '../../components/layout/Layout';
+import ConfirmationModal from '../../components/ui/ConfirmationModal';
 import { orderService } from '../../features/orders';
+import { authService } from '../../features/auth';
 import productService from '../../features/products/api/productService';
 import type { Order, VendorOrderUpdatePayload } from '../../types/order';
 import type { Product } from '../../types/product';
+import type { City } from '../../types/auth';
 
 interface OrderEditItem {
   id?: number;
@@ -17,11 +21,17 @@ interface OrderEditForm {
   paymentType: number;
   paymentStatus: number;
   orderStatus: number;
+  city: string;
   deliveryDate: string;
   address: string;
   additionalInfo: string;
   discountPercent: string;
   items: OrderEditItem[];
+}
+
+interface CitySelectOption {
+  value: string;
+  label: string;
 }
 
 const paymentTypeOptions = [
@@ -47,10 +57,58 @@ const orderStatusOptions = [
 const formatMoney = (value: number | string) => Number(value || 0).toLocaleString('ru-RU');
 const toDateInputValue = (value?: string | null) => value?.slice(0, 10) ?? '';
 
+const citySelectStyles: StylesConfig<CitySelectOption, false> = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: '46px',
+    marginTop: '0.5rem',
+    borderColor: state.isFocused ? '#f97316' : '#e2e8f0',
+    borderRadius: '0.75rem',
+    boxShadow: state.isFocused ? '0 0 0 2px rgba(249, 115, 22, 0.2)' : 'none',
+    '&:hover': {
+      borderColor: state.isFocused ? '#f97316' : '#cbd5e1',
+    },
+  }),
+  input: (base) => ({
+    ...base,
+    color: '#334155',
+    fontSize: '0.875rem',
+  }),
+  menu: (base) => ({
+    ...base,
+    zIndex: 40,
+  }),
+  option: (base, state) => ({
+    ...base,
+    backgroundColor: state.isSelected ? '#f97316' : state.isFocused ? '#fff7ed' : '#ffffff',
+    color: state.isSelected ? '#ffffff' : '#334155',
+    fontSize: '0.875rem',
+  }),
+  placeholder: (base) => ({
+    ...base,
+    color: '#94a3b8',
+    fontSize: '0.875rem',
+  }),
+  singleValue: (base) => ({
+    ...base,
+    color: '#334155',
+    fontSize: '0.875rem',
+  }),
+};
+
+const getOrderCityId = (order: Order): string => {
+  const city = order.city;
+
+  if (!city) return '';
+  if (typeof city === 'object') return String(city.id);
+  return String(city);
+};
+
 const createEditForm = (order: Order): OrderEditForm => ({
   paymentType: order.paymentType,
   paymentStatus: order.paymentStatus,
   orderStatus: order.orderStatus,
+  city: getOrderCityId(order),
   deliveryDate: toDateInputValue(order.deliveryDate),
   address: order.address ?? '',
   additionalInfo: order.additionalInfo ?? '',
@@ -68,10 +126,14 @@ const OrderDetailsPage: React.FC = () => {
   const navigate = useNavigate();
   const [order, setOrder] = React.useState<Order | null>(null);
   const [form, setForm] = React.useState<OrderEditForm | null>(null);
+  const [cities, setCities] = React.useState<City[]>([]);
   const [products, setProducts] = React.useState<Product[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [isInvoiceGenerating, setIsInvoiceGenerating] = React.useState(false);
+  const [isForceInvoiceModalOpen, setIsForceInvoiceModalOpen] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [invoiceSuccess, setInvoiceSuccess] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const loadData = async () => {
@@ -86,9 +148,13 @@ const OrderDetailsPage: React.FC = () => {
       setError(null);
 
       try {
-        const orderDetails = await orderService.getOrder(orderId);
+        const [orderDetails, cityList] = await Promise.all([
+          orderService.getOrder(orderId),
+          authService.getCities(),
+        ]);
         setOrder(orderDetails);
         setForm(createEditForm(orderDetails));
+        setCities(cityList);
 
         const vendorId = Number(localStorage.getItem('vendorId'));
         if (vendorId) {
@@ -162,16 +228,38 @@ const OrderDetailsPage: React.FC = () => {
     return form.items.reduce((sum, item) => sum + (Number(item.price) || 0) * item.quantity, 0);
   }, [form]);
 
-  const handleSave = async () => {
-    if (!order || !form) return;
+  const cityOptions = React.useMemo<CitySelectOption[]>(
+    () => cities.map((city) => ({ value: String(city.id), label: city.name })),
+    [cities]
+  );
+
+  const selectedCityOption = React.useMemo(
+    () => {
+      if (!form?.city) return null;
+
+      const option = cityOptions.find((item) => item.value === form.city);
+      if (option) return option;
+
+      return order?.cityDisplay ? { value: form.city, label: order.cityDisplay } : null;
+    },
+    [cityOptions, form?.city, order?.cityDisplay]
+  );
+
+  const handleCityChange = (option: SingleValue<CitySelectOption>) => {
+    if (!form) return;
+    setForm({ ...form, city: option?.value ?? '' });
+  };
+
+  const buildOrderUpdatePayload = (): VendorOrderUpdatePayload | null => {
+    if (!form) return null;
 
     const validItems = form.items.filter((item) => item.productId && item.quantity > 0);
     if (validItems.length === 0) {
       setError('Добавьте хотя бы один товар в заказ.');
-      return;
+      return null;
     }
 
-    const payload: VendorOrderUpdatePayload = {
+    return {
       sell_product: validItems.map((item) => ({
         id: item.id,
         product_id: item.productId,
@@ -181,25 +269,88 @@ const OrderDetailsPage: React.FC = () => {
       payment_type: form.paymentType,
       payment_status: form.paymentStatus,
       order_status: form.orderStatus,
+      city: Number(form.city) || 0,
       delevery_date: form.deliveryDate || null,
       address: form.address,
       additional_info: form.additionalInfo || null,
       discount_percent: form.discountPercent ? Number(form.discountPercent) : null,
     };
+  };
+
+  const saveOrderChanges = async (): Promise<Order | null> => {
+    if (!order) return null;
+
+    const payload = buildOrderUpdatePayload();
+    if (!payload) return null;
+
+    const updatedOrder = await orderService.updateOrder(order.id, payload);
+    setOrder(updatedOrder);
+    setForm(createEditForm(updatedOrder));
+    return updatedOrder;
+  };
+
+  const handleSave = async () => {
+    if (!order || !form) return;
 
     setIsSaving(true);
     setError(null);
 
     try {
-      const updatedOrder = await orderService.updateOrder(order.id, payload);
-      setOrder(updatedOrder);
-      setForm(createEditForm(updatedOrder));
+      await saveOrderChanges();
     } catch (saveError) {
       console.error('Ошибка при сохранении заказа:', saveError);
       setError(saveError instanceof Error ? saveError.message : 'Не удалось сохранить заказ.');
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const generateInvoicePdf = async (force: boolean) => {
+    if (!order || !form) return;
+
+    setIsInvoiceGenerating(true);
+    setError(null);
+    setInvoiceSuccess(null);
+
+    try {
+      const updatedOrder = await saveOrderChanges();
+      if (!updatedOrder) return;
+
+      if (!updatedOrder.vendorId || !updatedOrder.buyerId) {
+        setError('Не найден ID поставщика или покупателя для создания СНО.');
+        return;
+      }
+
+      await orderService.generateInvoicePdf({
+        order_id: updatedOrder.id,
+        vendor_id: updatedOrder.vendorId,
+        buyer_id: updatedOrder.buyerId,
+        force,
+      });
+      const refreshedOrder = await orderService.getOrder(updatedOrder.id);
+      setOrder(refreshedOrder);
+      setForm(createEditForm(refreshedOrder));
+      setInvoiceSuccess(force ? 'СНО пересоздан.' : 'СНО создан.');
+      setIsForceInvoiceModalOpen(false);
+    } catch (invoiceError) {
+      const message = invoiceError instanceof Error ? invoiceError.message : 'Не удалось создать СНО.';
+
+      if (!force && message.includes('force=true')) {
+        setIsForceInvoiceModalOpen(true);
+      } else {
+        setError(message);
+      }
+    } finally {
+      setIsInvoiceGenerating(false);
+    }
+  };
+
+  const handleCreateInvoice = () => {
+    generateInvoicePdf(false);
+  };
+
+  const handleForceCreateInvoice = () => {
+    generateInvoicePdf(true);
   };
 
   if (isLoading) {
@@ -222,11 +373,15 @@ const OrderDetailsPage: React.FC = () => {
     );
   }
 
+  const selectedPaymentStatusLabel =
+    paymentStatusOptions.find((option) => option.value === form.paymentStatus)?.label ?? order.paymentStatusLabel;
+  const isPaymentPaid = selectedPaymentStatusLabel === 'Оплачено';
+
   return (
     <Layout>
       <div className="space-y-5 sm:space-y-6">
         <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:flex-row lg:items-start lg:justify-between">
-          <div>
+          <div className="min-w-0">
             <button
               type="button"
               onClick={() => navigate('/dashboard/orders')}
@@ -235,16 +390,73 @@ const OrderDetailsPage: React.FC = () => {
               Назад к заказам
             </button>
             <p className="text-sm font-medium text-slate-500">Заказ #{order.number}</p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">{order.customer}</h1>
+            {order.firmName && (
+              <h1 className="mt-1 text-2xl font-bold uppercase tracking-wide text-slate-900 sm:text-3xl">
+                {order.firmName}
+              </h1>
+            )}
+            <p className={`${order.firmName ? 'mt-2' : 'mt-1'} text-base font-semibold text-slate-700 sm:text-lg`}>
+              {order.customer}
+            </p>
             <p className="mt-2 text-sm text-slate-500">
               {new Date(order.date).toLocaleString('ru-RU')} · {order.phone || 'Телефон не указан'}
             </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+            {order.invoicePdf && (
+              <a
+                href={order.invoicePdf}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                Открыть СНО
+              </a>
+            )}
+            {order.paidInvoicePdf && (
+              <a
+                href={order.paidInvoicePdf}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                <span>Открыть ПП</span>
+                <span className="group relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-xs font-bold text-slate-500">
+                  ?
+                  <span className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-max max-w-48 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus:opacity-100">
+                    Платежное Поручение
+                  </span>
+                </span>
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={isPaymentPaid ? handleSave : handleCreateInvoice}
+              disabled={isPaymentPaid ? isSaving : isInvoiceGenerating}
+              className="inline-flex items-center justify-center rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-orange-700 disabled:opacity-60"
+            >
+              {isPaymentPaid
+                ? isSaving
+                  ? 'Сохраняем...'
+                  : 'Сохранить'
+                : isInvoiceGenerating
+                  ? 'Создаем СНО...'
+                  : order.invoicePdf
+                    ? 'Пересоздать СНО'
+                    : 'Создать СНО'}
+            </button>
           </div>
         </div>
 
         {error && (
           <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm font-medium text-red-700">
             {error}
+          </div>
+        )}
+
+        {invoiceSuccess && (
+          <div className="rounded-2xl border border-green-100 bg-green-50 p-4 text-sm font-medium text-green-700">
+            {invoiceSuccess}
           </div>
         )}
 
@@ -290,7 +502,21 @@ const OrderDetailsPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[220px_1fr_180px]">
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(220px,1fr)_220px_minmax(280px,2fr)_120px]">
+            <label className="block">
+              <span className="text-sm font-semibold text-slate-700">Город</span>
+              <Select<CitySelectOption, false>
+                value={selectedCityOption}
+                onChange={handleCityChange}
+                options={cityOptions}
+                styles={citySelectStyles}
+                placeholder="Выберите город"
+                noOptionsMessage={() => 'Город не найден'}
+                isClearable
+                isSearchable
+              />
+            </label>
+
             <label className="block">
               <span className="text-sm font-semibold text-slate-700">Дата доставки</span>
               <input
@@ -315,9 +541,10 @@ const OrderDetailsPage: React.FC = () => {
               <input
                 type="number"
                 min="0"
+                max="100"
                 value={form.discountPercent}
                 onChange={(event) => setForm({ ...form, discountPercent: event.target.value })}
-                className="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                className="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-center text-sm text-slate-700 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
               />
             </label>
           </div>
@@ -494,6 +721,17 @@ const OrderDetailsPage: React.FC = () => {
           </div>
         </section>
       </div>
+
+      <ConfirmationModal
+        isOpen={isForceInvoiceModalOpen}
+        title="СНО уже был создан"
+        message="СНО уже был создан, пересоздать его?"
+        confirmText="Да"
+        cancelText="Нет"
+        onConfirm={handleForceCreateInvoice}
+        onCancel={() => setIsForceInvoiceModalOpen(false)}
+        type="warning"
+      />
     </Layout>
   );
 };

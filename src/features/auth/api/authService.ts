@@ -8,7 +8,9 @@ import type {
   RegisterData,
   Supplier,
   SupplierProfileUpdatePayload,
-  TokenRefreshResponse
+  TokenRefreshResponse,
+  WarehouseTemplate,
+  WarehouseTemplatePayload
 } from '../../../types/auth';
 import { api, registerRefreshTokenFn } from '../../../utils/axiosConfig';
 import { clearTokens, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from '../../../utils/tokenStorage';
@@ -231,6 +233,80 @@ class AuthService {
   }
 
   /**
+   * Получение списка шаблонов складов
+   */
+  async getWarehouseTemplates(): Promise<WarehouseTemplate[]> {
+    try {
+      const response = await api.get<WarehouseTemplate[] | { results?: WarehouseTemplate[] }>(
+        '/vendor/warehouse-templates/'
+      );
+      const data = response.data;
+
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.results)) return data.results;
+
+      return [];
+    } catch (error) {
+      console.error('Ошибка при получении списка шаблонов складов:', error);
+      throw new Error(this.extractApiError(error, 'Не удалось загрузить список складов'));
+    }
+  }
+
+  /**
+   * Получение шаблона склада по ID
+   */
+  async getWarehouseTemplate(id: string | number): Promise<WarehouseTemplate> {
+    try {
+      const response = await api.get<WarehouseTemplate>(`/vendor/warehouse-templates/${id}/`);
+      return response.data;
+    } catch (error) {
+      console.error('Ошибка при получении шаблона склада:', error);
+      throw new Error(this.extractApiError(error, 'Не удалось загрузить шаблон склада'));
+    }
+  }
+
+  /**
+   * Создание шаблона склада
+   */
+  async createWarehouseTemplate(data: WarehouseTemplatePayload): Promise<WarehouseTemplate> {
+    try {
+      const response = await api.post<WarehouseTemplate>('/vendor/warehouse-templates/', data);
+      return response.data;
+    } catch (error) {
+      console.error('Ошибка при создании шаблона склада:', error);
+      throw new Error(this.extractApiError(error, 'Не удалось создать шаблон склада'));
+    }
+  }
+
+  /**
+   * Обновление шаблона склада
+   */
+  async updateWarehouseTemplate(
+    id: string | number,
+    data: WarehouseTemplatePayload
+  ): Promise<WarehouseTemplate> {
+    try {
+      const response = await api.put<WarehouseTemplate>(`/vendor/warehouse-templates/${id}/`, data);
+      return response.data;
+    } catch (error) {
+      console.error('Ошибка при обновлении шаблона склада:', error);
+      throw new Error(this.extractApiError(error, 'Не удалось сохранить шаблон склада'));
+    }
+  }
+
+  /**
+   * Удаление шаблона склада
+   */
+  async deleteWarehouseTemplate(id: string | number): Promise<void> {
+    try {
+      await api.delete(`/vendor/warehouse-templates/${id}/`);
+    } catch (error) {
+      console.error('Ошибка при удалении шаблона склада:', error);
+      throw new Error(this.extractApiError(error, 'Не удалось удалить шаблон склада'));
+    }
+  }
+
+  /**
    * Проверка авторизации пользователя
    */
   isAuthenticated(): boolean {
@@ -257,6 +333,27 @@ class AuthService {
     translated = translated.replace(/vendor/gi, 'Поставщик');
 
     return translated;
+  }
+
+  private extractApiError(error: unknown, fallback: string): string {
+    if (error && typeof error === 'object' && 'response' in error) {
+      const err = error as { response?: { data?: unknown } };
+      const data = err.response?.data;
+
+      if (data && typeof data === 'object' && !Array.isArray(data)) {
+        const messages = Object.entries(data as Record<string, string | string[]>)
+          .map(([field, value]) => `${field}: ${Array.isArray(value) ? value.join(', ') : value}`)
+          .join('; ');
+
+        return messages || fallback;
+      }
+
+      if (typeof data === 'string') {
+        return data;
+      }
+    }
+
+    return fallback;
   }
 
   /**
