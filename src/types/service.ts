@@ -10,6 +10,7 @@ export interface ServiceListing {
   price_from: string | null;
   phone: string;
   image: string | null;
+  photos: Array<{ id: number; image: string; image_url: string | null; position: number }>;
   active: boolean;
   created_at: string;
 }
@@ -20,6 +21,6 @@ export interface ServiceListingPayload {
   sub_category: number;
   price_from?: string;
   phone: string;
-  image?: File;
+  images?: File[];
   active: boolean;
 }

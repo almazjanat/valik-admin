@@ -9,7 +9,7 @@ const toFormData = (payload: ServiceListingPayload) => {
   data.append('phone', payload.phone);
   data.append('active', String(payload.active));
   if (payload.price_from) data.append('price_from', payload.price_from);
-  if (payload.image) data.append('image', payload.image, payload.image.name);
+  payload.images?.forEach((image) => data.append('images', image, image.name));
   return data;
 };
 
