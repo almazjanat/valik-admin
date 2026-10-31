@@ -18,6 +18,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import { ProductsPageWrapper, CreateProductPageWrapper } from './utils/pageWrappers';
 import { ApiProvider } from './contexts/ApiContext';
 import { Toaster } from 'react-hot-toast';
+import ServicesPage from './pages/services/ServicesPage';
 
 const queryClient = new QueryClient();
 
@@ -73,6 +74,10 @@ function App() {
                 <ProtectedRoute>
                   <EditProductPage />
                 </ProtectedRoute>
+              } />
+
+              <Route path="/dashboard/services" element={
+                <ProtectedRoute><ServicesPage /></ProtectedRoute>
               } />
 
               <Route path="/dashboard/orders" element={

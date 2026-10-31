@@ -27,6 +27,7 @@ export interface SubCategory {
 export interface Category {
   id: number;
   name: string;
+  kind: 'product' | 'service';
   sub_categories?: SubCategory[]; // Подкатегории
   created_at?: string;
   updated_at?: string;
@@ -57,5 +58,6 @@ export interface AttributeQueryParams {
   page?: number;
   limit?: number;
   search?: string;
+  kind?: 'product' | 'service';
 }
 

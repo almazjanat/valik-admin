@@ -9,6 +9,7 @@ import {
   ShoppingCart,
   User,
   BookOpen
+  ,Wrench
 } from 'lucide-react';
 
 const MobileNavbar: React.FC = () => {
@@ -17,6 +18,7 @@ const MobileNavbar: React.FC = () => {
   const navItems = [
     { name: 'Главная', path: '/dashboard', icon: Home },
     { name: 'Товары', path: '/dashboard/products', icon: Package },
+    { name: 'Услуги', path: '/dashboard/services', icon: Wrench },
     { name: 'Справочники', path: '/dashboard/attributes', icon: BookOpen },
     { name: 'Заказы', path: '/dashboard/orders', icon: ShoppingCart },
     { name: 'Профиль', path: '/dashboard/profile', icon: User },

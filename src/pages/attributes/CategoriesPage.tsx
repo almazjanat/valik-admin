@@ -99,6 +99,7 @@ const CategoriesPage: React.FC<CategoriesPageProps> = ({ isStandalone = false })
   const [newCategoryTitle, setNewCategoryTitle] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<SelectOption | null>(null);
+  const [categoryKind, setCategoryKind] = useState<'product' | 'service'>('product');
 
   // Загрузка категории при монтировании компонента
   useEffect(() => {
@@ -185,12 +186,14 @@ const CategoriesPage: React.FC<CategoriesPageProps> = ({ isStandalone = false })
   // Обработчики для создания категории
   const openCreateModal = () => {
     setNewCategoryTitle('');
+    setSelectedCategory(null);
     setIsCreateModalOpen(true);
   };
 
   const closeCreateModal = () => {
     setIsCreateModalOpen(false);
     setNewCategoryTitle('');
+    setSelectedCategory(null);
   };
 
   const handleSelectChange = (field: string, selectedOption: SingleValue<SelectOption>) => {
@@ -211,7 +214,8 @@ const CategoriesPage: React.FC<CategoriesPageProps> = ({ isStandalone = false })
       const parentId = selectedCategory?.value ?? null;
       const result = await categoryService.createCategory({
         name: newCategoryTitle.trim(),
-        parent_id: parentId
+        parent_id: parentId,
+        kind: parentId ? categories.find((item) => item.id === parentId)?.kind : categoryKind,
       });
 
       if (parentId) {
@@ -258,6 +262,10 @@ const CategoriesPage: React.FC<CategoriesPageProps> = ({ isStandalone = false })
         )}
 
         <div className="flex flex-wrap gap-4">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+            <button onClick={() => setCategoryKind('product')} className={`rounded-lg px-4 py-2 text-sm font-semibold ${categoryKind === 'product' ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-500'}`}>Товары</button>
+            <button onClick={() => setCategoryKind('service')} className={`rounded-lg px-4 py-2 text-sm font-semibold ${categoryKind === 'service' ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-500'}`}>Услуги</button>
+          </div>
           {/* Кнопка создания */}
           <button
             onClick={openCreateModal}
@@ -361,7 +369,7 @@ const CategoriesPage: React.FC<CategoriesPageProps> = ({ isStandalone = false })
               </div>
             )}
 
-            {categories.map((category) => (
+            {categories.filter((category) => category.kind === categoryKind).map((category) => (
               <React.Fragment key={category.id}>
                 {/* Родительская категория */}
                 <div className="px-4 sm:px-6 py-4 hover:bg-slate-50 transition-colors bg-slate-50/30">
@@ -484,7 +492,7 @@ const CategoriesPage: React.FC<CategoriesPageProps> = ({ isStandalone = false })
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Родительская категория</label>
                   <Select
                     id="category_id"
-                    options={(categories || []).map(u => ({ value: u.id, label: u.name }))}
+                    options={(categories || []).filter((u) => u.kind === categoryKind).map(u => ({ value: u.id, label: u.name }))}
                     value={selectedCategory}
                     onChange={(option) => handleSelectChange('category_id', option)}
                     placeholder="Выберите родительскую категорию (опционально)"

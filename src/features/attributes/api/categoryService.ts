@@ -62,6 +62,11 @@ class CategoryService {
     }
   }
 
+  async getSubCategoriesByKind(kind: 'product' | 'service'): Promise<SubCategory[]> {
+    const response = await api.get<SubCategory[]>('/product/subcategory/', { params: { kind } });
+    return Array.isArray(response.data) ? response.data : [];
+  }
+
   /**
    * Получение информации о конкретной категории
    */
@@ -85,6 +90,7 @@ class CategoryService {
   async createCategory(categoryData: {
     name: string;
     parent_id: number | null;
+    kind?: 'product' | 'service';
   }): Promise<Category | SubCategory> {
     try {
       // Если есть parent_id, создаем подкатегорию
@@ -99,6 +105,7 @@ class CategoryService {
       // Иначе создаем обычную категорию
       const response = await api.post<Category>('/product/category/', {
         name: categoryData.name,
+        kind: categoryData.kind || 'product',
       });
       return response.data;
     } catch (error) {

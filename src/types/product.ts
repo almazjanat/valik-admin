@@ -16,6 +16,7 @@ export interface City {
 export interface Category {
   id: number;
   name: string;
+  kind: 'product' | 'service';
   sub_categories: SubCategory[];
 }
 

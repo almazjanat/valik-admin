@@ -192,7 +192,7 @@ class ProductService {
    */
   async getCategories(): Promise<Category[]> {
     try {
-      const response = await api.get<Category[]>('/product/category/');
+      const response = await api.get<Category[]>('/product/category/', { params: { kind: 'product' } });
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
       console.error('Ошибка при запросе списка категорий:', error);
@@ -207,7 +207,7 @@ class ProductService {
    */
   async getSubCategories(): Promise<SubCategory[]> {
     try {
-      const response = await api.get<SubCategory[]>('/product/subcategory/');
+      const response = await api.get<SubCategory[]>('/product/subcategory/', { params: { kind: 'product' } });
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
       console.error('Ошибка при запросе подкатегорий:', error);

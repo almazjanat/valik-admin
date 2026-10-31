@@ -9,6 +9,7 @@ import {
   ShoppingCart,
   BookOpen,
   User
+  ,Wrench
 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const navItems = [
     { name: 'Главная', path: '/dashboard', icon: Home },
     { name: 'Товары', path: '/dashboard/products', icon: Package },
+    { name: 'Услуги', path: '/dashboard/services', icon: Wrench },
     { name: 'Заказы', path: '/dashboard/orders', icon: ShoppingCart },
     { name: 'Справочник', path: '/dashboard/attributes', icon: BookOpen },
     { name: 'Профиль', path: '/dashboard/profile', icon: User },
@@ -104,4 +106,4 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   );
 };
 
-export default Sidebar; 
+export default Sidebar;
