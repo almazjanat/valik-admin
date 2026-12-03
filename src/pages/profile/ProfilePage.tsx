@@ -7,6 +7,7 @@ import { ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 import Select, { type SingleValue, type StylesConfig } from 'react-select';
 import { authService } from '../../features/auth';
 import Layout from '../../components/layout/Layout';
+import FactoryMediaEditor from '../../components/profile/FactoryMediaEditor';
 import { useAuth } from '../../contexts/AuthContextBase';
 import type {
   City,
@@ -760,6 +761,7 @@ const ProfilePage: React.FC = () => {
           </div>
         </section>
       </div>
+      {(profile?.id || supplier?.id) && <FactoryMediaEditor vendorId={(profile?.id || supplier?.id)!} />}
     </Layout>
   );
 };

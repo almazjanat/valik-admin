@@ -142,6 +142,7 @@ class ProductService {
       if (data.description) {
         formData.append('description', data.description);
       }
+      if (data.certificate) formData.append('certificate', data.certificate, data.certificate.name);
       if (data.image) {
         formData.append('image', data.image, data.image.name);
       }
@@ -354,6 +355,7 @@ class ProductService {
       if (data.description) {
         formData.append('description', data.description);
       }
+      if (data.certificate) formData.append('certificate', data.certificate, data.certificate.name);
       if (data.image) {
         formData.append('image', data.image, data.image.name);
       }

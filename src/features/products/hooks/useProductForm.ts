@@ -54,6 +54,9 @@ export const useProductForm = ({ productId, isEditMode = false }: UseProductForm
     price: '' as string | number,
   });
 
+  const [certificateFile, setCertificateFile] = useState<File | null>(null);
+  const [existingCertificate, setExistingCertificate] = useState<string | null>(null);
+
   // Данные для дропдаунов
   const [categories, setCategories] = useState<SelectOption[]>([]);
   const [subCategories, setSubCategories] = useState<SelectOption[]>([]);
@@ -137,6 +140,7 @@ export const useProductForm = ({ productId, isEditMode = false }: UseProductForm
         // Режим редактирования — загружаем данные товара
         if (isEditMode && productId) {
           const product = await productService.getProduct(productId);
+          setExistingCertificate(product.certificate || null);
 
           // Получаем ID бренда и единицы измерения
           const brandId = product.brand
@@ -334,6 +338,7 @@ export const useProductForm = ({ productId, isEditMode = false }: UseProductForm
         name: formData.name,
         description: formData.description || undefined,
         image: imageFile || undefined,
+        certificate: certificateFile || undefined,
         article: formData.article ? Number(formData.article) : null,
         length: formData.length ? Number(formData.length) : null,
         width: formData.width ? Number(formData.width) : null,
@@ -379,6 +384,7 @@ export const useProductForm = ({ productId, isEditMode = false }: UseProductForm
     selectedSubCategory,
     selectedBrand,
     selectedUnit,
+    certificateFile, setCertificateFile, existingCertificate,
     // Изображение
     imageFile,
     imagePreview,

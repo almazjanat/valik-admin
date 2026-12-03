@@ -133,6 +133,7 @@ const OrderDetailsPage: React.FC = () => {
   const [isInvoiceGenerating, setIsInvoiceGenerating] = React.useState(false);
   const [isForceInvoiceModalOpen, setIsForceInvoiceModalOpen] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [vatMode, setVatMode] = React.useState<"none" | "zero" | "16">("none");
   const [invoiceSuccess, setInvoiceSuccess] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -153,6 +154,7 @@ const OrderDetailsPage: React.FC = () => {
           authService.getCities(),
         ]);
         setOrder(orderDetails);
+        setVatMode(orderDetails.invoiceVatMode || "none");
         setForm(createEditForm(orderDetails));
         setCities(cityList);
 
@@ -326,6 +328,7 @@ const OrderDetailsPage: React.FC = () => {
         vendor_id: updatedOrder.vendorId,
         buyer_id: updatedOrder.buyerId,
         force,
+        vat_mode: vatMode,
       });
       const refreshedOrder = await orderService.getOrder(updatedOrder.id);
       setOrder(refreshedOrder);
@@ -454,6 +457,10 @@ const OrderDetailsPage: React.FC = () => {
           </div>
         )}
 
+        {!isPaymentPaid && <section className="mb-5 rounded-xl border border-slate-200 bg-white p-4">
+          <label className="block text-sm font-semibold">НДС в счёте<select value={vatMode} onChange={(event) => setVatMode(event.target.value as "none" | "zero" | "16")} className="ml-3 rounded-lg border p-2"><option value="none">Без НДС</option><option value="zero">НДС 0%</option><option value="16">НДС 16% — включён в цену</option></select></label>
+          <p className="mt-2 text-sm text-slate-500">Итоговая сумма заказа не меняется. При 16% налог выделяется из цены: сумма × 16 / 116.</p>
+        </section>}
         {invoiceSuccess && (
           <div className="rounded-2xl border border-green-100 bg-green-50 p-4 text-sm font-medium text-green-700">
             {invoiceSuccess}

@@ -15,6 +15,8 @@ export enum OrderStatus {
 }
 
 export interface Order {
+  invoiceVatMode?: "none" | "zero" | "16";
+  invoiceVatAmount?: string;
   id: number;
   buyerId: number;
   number: string;
@@ -70,6 +72,8 @@ export interface VendorOrderProductApi {
 }
 
 export interface VendorOrderApi {
+  invoice_vat_mode?: "none" | "zero" | "16";
+  invoice_vat_amount?: string;
   id: number;
   buyer_id: number;
   buyer_name: string;
@@ -140,6 +144,7 @@ export interface VendorOrderUpdatePayload {
 }
 
 export interface GenerateInvoicePdfPayload {
+  vat_mode?: "none" | "zero" | "16";
   order_id: number;
   vendor_id: number;
   buyer_id: number;

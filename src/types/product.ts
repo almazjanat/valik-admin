@@ -47,6 +47,7 @@ export interface ProductRegionSettings {
  * Товар (OPTProduct) — реальные поля бэкенда
  */
 export interface Product {
+  certificate?: string | null;
   id: number;
   vendor: number;
   sub_category: SubCategory | number | null;
@@ -70,6 +71,7 @@ export interface Product {
  * Интерфейс для создания нового товара
  */
 export interface CreateProductDTO {
+  certificate?: File;
   vendor: number;
   sub_category: number | null;
   brand?: number | null;

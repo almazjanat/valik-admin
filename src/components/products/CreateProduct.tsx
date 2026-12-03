@@ -62,6 +62,7 @@ const CreateProduct: React.FC<CreateProductProps> = ({ isEditMode = false, produ
     selectedSubCategory,
     selectedBrand,
     selectedUnit,
+    certificateFile, setCertificateFile, existingCertificate,
     imageFile,
     imagePreview,
     fileInputRef,
@@ -433,6 +434,13 @@ const CreateProduct: React.FC<CreateProductProps> = ({ isEditMode = false, produ
           fileName={tempImageFileName}
         />
       )}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
+        <h2 className="text-lg font-bold">Сертификат товара</h2>
+        <p className="text-sm text-slate-500">PDF или JPG, до 20 МБ. Файл будет доступен покупателям в карточке товара.</p>
+        {existingCertificate && <a href={existingCertificate} target="_blank" rel="noopener noreferrer" className="text-orange-600 underline">Открыть текущий сертификат</a>}
+        <input type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" onChange={(event) => { const file = event.target.files?.[0] || null; if (file && file.size > 20*1024*1024) { window.alert('Сертификат не должен превышать 20 МБ.'); return; } setCertificateFile(file); }} className="block w-full"/>
+        {certificateFile && <p className="text-sm">Будет сохранён: {certificateFile.name}</p>}
+      </section>
     </form>
   );
 };

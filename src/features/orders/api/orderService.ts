@@ -67,6 +67,8 @@ const mapVendorOrder = (order: VendorOrderApi): Order => {
     expeditorPhone: order.delivery?.expeditor_phone,
     finalDeliveryPrice: order.delivery?.final_price,
     additionalInfo: order.additional_info,
+    invoiceVatMode: order.invoice_vat_mode,
+    invoiceVatAmount: order.invoice_vat_amount,
     invoicePdf: order.invoice_pdf,
     paidInvoicePdf: order.paid_invoice_pdf,
     invoiceCreatedAt: order.invoice_created_at,
